@@ -49,7 +49,7 @@ enum WidgetKind {
     Radio(str, bool, str),
     Slider(str, int, int, int),
     Dropdown(str, str, list[str]),
-    Image(int, int, int),
+    Picture(int, int, int),
     Divider,
     Modal(str),
 }
@@ -181,7 +181,7 @@ fun dropdown(id: str, selected: str, options: list[str]) -> Widget {
 
 // Draw a loaded image (Image.load(...).id) at w by h pixels.
 fun image(handle: int, w: int, h: int) -> Widget {
-    return _leaf(WidgetKind.Image(handle, w, h))
+    return _leaf(WidgetKind.Picture(handle, w, h))
 }
 
 // A thin horizontal rule that stretches across its container.
@@ -573,7 +573,7 @@ fun _slider_value_at(w: Widget, id: str, x: int) -> int? {
                 if rel > usable {
                     rel = usable
                 }
-                return Some(lo + (rel * (hi - lo) + usable / 2) / usable)
+                return Some(lo + (rel * (hi - lo) + usable div 2) div usable)
             }
         }
         case _ {}

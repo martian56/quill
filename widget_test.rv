@@ -1,6 +1,19 @@
 from std.test import assert_eq, assert_true, assert_false
 from "./lib" import Theme, Font, Rect
-from "./widget" import Widget, Align, Justify, column, row, button, label, slider, _hit, _drop_last, _slider_value_at, _tip_at
+from "./widget" import (
+    Widget,
+    Align,
+    Justify,
+    column,
+    row,
+    button,
+    label,
+    slider,
+    _hit,
+    _drop_last,
+    _slider_value_at,
+    _tip_at,
+)
 from "./layout" import measure, arrange
 from "./paint" import VLine, caret_line
 

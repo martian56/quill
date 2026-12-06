@@ -1,5 +1,26 @@
 from "../lib" import Font, Color, Image, Theme, WindowConfig
-from "../widget" import Widget, Align, Justify, column, row, panel, scroll, modal, label, button, input, textarea, checkbox, radio, slider, dropdown, image, divider, tabs, tab_of
+from "../widget" import (
+    Widget,
+    Align,
+    Justify,
+    column,
+    row,
+    panel,
+    scroll,
+    modal,
+    label,
+    button,
+    input,
+    textarea,
+    checkbox,
+    radio,
+    slider,
+    dropdown,
+    image,
+    divider,
+    tabs,
+    tab_of,
+)
 from "../app" import UiApp, UiEvent, run_ui
 import std.string
 
