@@ -17,9 +17,40 @@
 //     }
 
 from "./lib" import Theme, Rect, Window, WindowConfig, start, stop
-from "./widget" import Widget, WidgetKind, _hit, _tip_at, _find_input, _find_input_value, _drop_last, _apply_scroll, _scroll_at, _scroll_id, _scroll_extent, _next_focus, _slider_value_at, _find_dropdown, _dd_option
+from "./widget" import (
+    Widget,
+    WidgetKind,
+    _hit,
+    _tip_at,
+    _find_input,
+    _find_input_value,
+    _drop_last,
+    _apply_scroll,
+    _scroll_at,
+    _scroll_id,
+    _scroll_extent,
+    _next_focus,
+    _slider_value_at,
+    _find_dropdown,
+    _dd_option,
+)
 from "./layout" import measure, arrange
-from "./paint" import Interaction, Tooltip, paint, dd_option_at, paint_menu, paint_tooltip, caret_index_at, textarea_caret_at, textarea_lines, textarea_rows, caret_line, textarea_move_v, textarea_home, textarea_end
+from "./paint" import (
+    Interaction,
+    Tooltip,
+    paint,
+    dd_option_at,
+    paint_menu,
+    paint_tooltip,
+    caret_index_at,
+    textarea_caret_at,
+    textarea_lines,
+    textarea_rows,
+    caret_line,
+    textarea_move_v,
+    textarea_home,
+    textarea_end,
+)
 import std.string
 from std.collections import Map, empty_map
 
@@ -136,12 +167,12 @@ fun _key_code(packed: int) -> int {
 }
 
 fun _ctrl(packed: int) -> bool {
-    let mods = packed / 512
-    return (mods / 2) % 2 == 1
+    let mods = packed div 512
+    return (mods div 2) % 2 == 1
 }
 
 fun _shift(packed: int) -> bool {
-    return (packed / 512) % 2 == 1
+    return (packed div 512) % 2 == 1
 }
 
 // What a widget app's update reacts to. Click carries the id of the button
@@ -475,7 +506,7 @@ fun _draw[M](
     _layout(tree, theme, win)
     let f = win.begin()
     f.clear(theme.bg)
-    let caret_on = (win.time_ms() / 530) % 2 == 0
+    let caret_on = (win.time_ms() div 530) % 2 == 0
     paint(
         tree,
         f,

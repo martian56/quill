@@ -69,7 +69,7 @@ fun measure(w: Widget, theme: Theme) {
             w.mw = maxw + 2 * DD_PAD_X + DD_ARROW
             w.mh = theme.font.line_height(w.tsize) + 2 * DD_PAD_Y
         }
-        case Image(handle, iw, ih) {
+        case Picture(handle, iw, ih) {
             w.mw = iw
             w.mh = ih
         }
@@ -191,8 +191,8 @@ fun arrange(w: Widget, box: Rect) {
                 let dialog = w.kids[1]
                 let dw = dialog.mw
                 let dh = dialog.mh
-                let dx = box.x + (box.w - dw) / 2
-                let dy = box.y + (box.h - dh) / 2
+                let dx = box.x + (box.w - dw) div 2
+                let dy = box.y + (box.h - dh) div 2
                 arrange(dialog, Rect(x: dx, y: dy, w: dw, h: dh))
             }
         }
@@ -277,7 +277,7 @@ fun _arrange_row(w: Widget, inner: Rect) {
 
 fun _share(leftover: int, weight: int, total: int) -> int {
     if total > 0 {
-        return leftover * weight / total
+        return leftover * weight div total
     }
     return 0
 }
@@ -289,7 +289,7 @@ fun _main_offset(j: Justify, leftover: int, flex_total: int) -> int {
     }
     match j {
         case Center {
-            return leftover / 2
+            return leftover div 2
         }
         case End {
             return leftover
@@ -307,7 +307,7 @@ fun _main_extra_gap(j: Justify, leftover: int, flex_total: int, n: int) -> int {
     match j {
         case Between {
             if n > 1 {
-                return leftover / (n - 1)
+                return leftover div (n - 1)
             }
         }
         case _ {}
@@ -334,7 +334,7 @@ fun _cross_size(a: Align, fix: int, measured: int, inner_cross: int) -> int {
 fun _cross_offset(a: Align, size: int, inner_cross: int) -> int {
     match a {
         case Center {
-            return (inner_cross - size) / 2
+            return (inner_cross - size) div 2
         }
         case End {
             return inner_cross - size

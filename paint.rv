@@ -99,7 +99,7 @@ fun paint(w: Widget, f: Frame, theme: Theme, it: Interaction) {
             _paint_bg(w, f)
             var col = _tint_or(w, theme.text)
             let lh = theme.font.line_height(w.tsize)
-            let ty = w.box.y + (w.box.h - lh) / 2
+            let ty = w.box.y + (w.box.h - lh) div 2
             f.text(Text.new(theme.font, text).at(w.box.x, ty).size(w.tsize).color(col))
         }
         case Button(id, text) {
@@ -107,8 +107,8 @@ fun paint(w: Widget, f: Frame, theme: Theme, it: Interaction) {
             f.rounded_rect(w.box.x, w.box.y, w.box.w, w.box.h, BUTTON_RADIUS, bgc)
             let tw = theme.font.width(w.tsize, text)
             let lh = theme.font.line_height(w.tsize)
-            let tx = w.box.x + (w.box.w - tw) / 2
-            let ty = w.box.y + (w.box.h - lh) / 2
+            let tx = w.box.x + (w.box.w - tw) div 2
+            let ty = w.box.y + (w.box.h - lh) div 2
             var col = theme.muted
             if w.enabled {
                 col = _tint_or(w, theme.on_accent)
@@ -152,7 +152,7 @@ fun paint(w: Widget, f: Frame, theme: Theme, it: Interaction) {
         case Dropdown(id, selected, options) {
             _paint_dropdown(w, f, theme, selected, _contains(w.box, it.x, it.y))
         }
-        case Image(handle, iw, ih) { f.image(handle, w.box.x, w.box.y, w.box.w, w.box.h) }
+        case Picture(handle, iw, ih) { f.image(handle, w.box.x, w.box.y, w.box.w, w.box.h) }
         case Divider { f.rect(w.box.x, w.box.y, w.box.w, 1, theme.border) }
         case Scroll(id) {
             _paint_bg(w, f)
@@ -202,10 +202,10 @@ fun _stroke(f: Frame, x0: int, y0: int, x1: int, y1: int, t: int, c: Color) {
     if steps == 0 {
         steps = 1
     }
-    let h = t / 2
+    let h = t div 2
     var i = 0
     while i <= steps {
-        f.rect(x0 + dx * i / steps - h, y0 + dy * i / steps - h, t, t, c)
+        f.rect(x0 + dx * i div steps - h, y0 + dy * i div steps - h, t, t, c)
         i = i + 1
     }
     return
@@ -214,12 +214,28 @@ fun _stroke(f: Frame, x0: int, y0: int, x1: int, y1: int, t: int, c: Color) {
 // A checkmark drawn from two strokes inside a box of side s at (bx, by), so it
 // renders with any font (the check glyph is absent from most text fonts).
 fun _draw_check(f: Frame, bx: int, by: int, s: int, c: Color) {
-    var t = s / 6
+    var t = s div 6
     if t < 2 {
         t = 2
     }
-    _stroke(f, bx + s * 26 / 100, by + s * 48 / 100, bx + s * 42 / 100, by + s * 64 / 100, t, c)
-    _stroke(f, bx + s * 42 / 100, by + s * 64 / 100, bx + s * 74 / 100, by + s * 30 / 100, t, c)
+    _stroke(
+        f,
+        bx + s * 26 div 100,
+        by + s * 48 div 100,
+        bx + s * 42 div 100,
+        by + s * 64 div 100,
+        t,
+        c,
+    )
+    _stroke(
+        f,
+        bx + s * 42 div 100,
+        by + s * 64 div 100,
+        bx + s * 74 div 100,
+        by + s * 30 div 100,
+        t,
+        c,
+    )
     return
 }
 
@@ -253,11 +269,11 @@ fun _paint_radio(w: Widget, f: Frame, theme: Theme, selected: bool, text: str, h
     if selected {
         ring = theme.accent
     }
-    f.rounded_rect(bx, by, box, box, box / 2, ring)
+    f.rounded_rect(bx, by, box, box, box div 2, ring)
     if selected {
-        let inset = box / 4
+        let inset = box div 4
         let inner = box - 2 * inset
-        f.rounded_rect(bx + inset, by + inset, inner, inner, inner / 2, theme.on_accent)
+        f.rounded_rect(bx + inset, by + inset, inner, inner, inner div 2, theme.on_accent)
     }
     f.text(Text.new(theme.font, text).at(bx + box + CHECK_GAP, by).size(w.tsize).color(theme.text))
     return
@@ -270,7 +286,7 @@ fun _slider_fill(w: Widget, value: int, lo: int, hi: int) -> int {
     if range <= 0 {
         return 0
     }
-    let t = (value - lo) * usable / range
+    let t = (value - lo) * usable div range
     if t < 0 {
         return 0
     }
@@ -281,12 +297,12 @@ fun _slider_fill(w: Widget, value: int, lo: int, hi: int) -> int {
 }
 
 fun _paint_slider(w: Widget, f: Frame, theme: Theme, value: int, lo: int, hi: int, hovered: bool) {
-    let cy = w.box.y + w.box.h / 2
-    let ty = cy - SLIDER_TRACK / 2
+    let cy = w.box.y + w.box.h div 2
+    let ty = cy - SLIDER_TRACK div 2
     let x0 = w.box.x + SLIDER_R
-    f.rounded_rect(x0, ty, w.box.w - 2 * SLIDER_R, SLIDER_TRACK, SLIDER_TRACK / 2, theme.field)
+    f.rounded_rect(x0, ty, w.box.w - 2 * SLIDER_R, SLIDER_TRACK, SLIDER_TRACK div 2, theme.field)
     let fill = _slider_fill(w, value, lo, hi)
-    f.rounded_rect(x0, ty, fill, SLIDER_TRACK, SLIDER_TRACK / 2, theme.accent)
+    f.rounded_rect(x0, ty, fill, SLIDER_TRACK, SLIDER_TRACK div 2, theme.accent)
     var hc = theme.accent
     if hovered {
         hc = theme.accent.lighten(14)
@@ -330,7 +346,7 @@ fun _paint_input(
     )
     let lh = theme.font.line_height(w.tsize)
     let tx = w.box.x + INPUT_PAD_X
-    let ty = w.box.y + (w.box.h - lh) / 2
+    let ty = w.box.y + (w.box.h - lh) div 2
     // A selection draws behind the text as a translucent accent band.
     let cp = _clamp(caret_pos, value.length())
     let an = _clamp(sel_anchor, value.length())
@@ -373,7 +389,7 @@ fun _input_caret(w: Widget, theme: Theme, value: str, x: int) -> int {
     while i < value.length() {
         let nx = _next_boundary(value, i)
         let cw = theme.font.width(w.tsize, value.substring(0, nx))
-        if rel < (prev + cw) / 2 {
+        if rel < (prev + cw) div 2 {
             return i
         }
         prev = cw
@@ -502,7 +518,7 @@ fun textarea_rows(w: Widget, theme: Theme) -> int {
     if lh <= 0 {
         return 1
     }
-    let rows = (w.box.h - 2 * TA_PAD) / lh
+    let rows = (w.box.h - 2 * TA_PAD) div lh
     if rows < 1 {
         return 1
     }
@@ -532,7 +548,7 @@ fun _offset_in_line(ln: VLine, value: str, theme: Theme, size: int, px: int) -> 
     while i < ln.end {
         let nx = _next_boundary(value, i)
         let cw = theme.font.width(size, value.substring(ln.start, nx))
-        if px < (prev + cw) / 2 {
+        if px < (prev + cw) div 2 {
             return i
         }
         prev = cw
@@ -555,7 +571,7 @@ fun _ta_caret(w: Widget, theme: Theme, value: str, x: int, y: int, top_line: int
         return 0
     }
     let lh = theme.font.line_height(w.tsize)
-    var li = top_line + (y - w.box.y - TA_PAD) / lh
+    var li = top_line + (y - w.box.y - TA_PAD) div lh
     if li < 0 {
         li = 0
     }
@@ -713,7 +729,7 @@ fun _paint_dropdown(w: Widget, f: Frame, theme: Theme, selected: str, hovered: b
     }
     f.rounded_rect(w.box.x, w.box.y, w.box.w, w.box.h, DD_RADIUS, bg)
     let lh = theme.font.line_height(w.tsize)
-    let ty = w.box.y + (w.box.h - lh) / 2
+    let ty = w.box.y + (w.box.h - lh) div 2
     f.text(
         Text.new(theme.font, selected).at(w.box.x + DD_PAD_X, ty).size(w.tsize).color(theme.text),
     )
@@ -724,8 +740,8 @@ fun _paint_dropdown(w: Widget, f: Frame, theme: Theme, selected: str, hovered: b
 // A small downward triangle on the right of the trigger, drawn from tapering
 // bars so it does not depend on a glyph.
 fun _paint_chevron(w: Widget, f: Frame, theme: Theme) {
-    let cx = w.box.x + w.box.w - DD_ARROW / 2 - 3
-    let cy = w.box.y + w.box.h / 2 - 3
+    let cx = w.box.x + w.box.w - DD_ARROW div 2 - 3
+    let cy = w.box.y + w.box.h div 2 - 3
     f.rect(cx - 4, cy, 9, 2, theme.muted)
     f.rect(cx - 2, cy + 2, 5, 2, theme.muted)
     f.rect(cx, cy + 4, 1, 2, theme.muted)
@@ -757,7 +773,7 @@ fun _option_index(w: Widget, theme: Theme, n: int, mx: int, my: int) -> int? {
     if my < y0 {
         return None
     }
-    let i = (my - y0) / ih
+    let i = (my - y0) div ih
     if i < 0 {
         return None
     }
@@ -785,7 +801,7 @@ fun paint_menu(w: Widget, f: Frame, theme: Theme, mx: int, my: int) {
                     f.rect(x0, ry, mw, ih, theme.accent)
                     col = theme.on_accent
                 }
-                let ty = ry + (ih - theme.font.line_height(w.tsize)) / 2
+                let ty = ry + (ih - theme.font.line_height(w.tsize)) div 2
                 f.text(Text.new(theme.font, options[i]).at(x0 + DD_PAD_X, ty).size(w.tsize).color(col))
                 i = i + 1
             }
