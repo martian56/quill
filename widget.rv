@@ -291,7 +291,7 @@ impl Widget {
     }
 }
 
-fun _contains(r: Rect, x: int, y: int) -> bool {
+fun rect_contains(r: Rect, x: int, y: int) -> bool {
     return x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
 }
 
@@ -304,7 +304,7 @@ class Hit {
 }
 
 // The topmost interactive widget under (x, y), if any.
-fun _hit(w: Widget, x: int, y: int) -> Hit? {
+fun hit_test(w: Widget, x: int, y: int) -> Hit? {
     // A modal hit-tests its dialog, then swallows any other click as a dismiss,
     // so the base underneath is never reached. A scroll viewport clips
     // hit-testing to its box, so off-screen children are not clickable.
@@ -313,7 +313,7 @@ fun _hit(w: Widget, x: int, y: int) -> Hit? {
             return _hit_modal(w, id, x, y)
         }
         case Scroll(id) {
-            if not _contains(w.box, x, y) {
+            if not rect_contains(w.box, x, y) {
                 return None
             }
         }
@@ -321,7 +321,7 @@ fun _hit(w: Widget, x: int, y: int) -> Hit? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _hit(w.kids[i], x, y) {
+        match hit_test(w.kids[i], x, y) {
             case Some(h) {
                 return Some(h)
             }
@@ -334,37 +334,37 @@ fun _hit(w: Widget, x: int, y: int) -> Hit? {
     }
     match w.kind {
         case Button(id, text) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: false, drag: false))
             }
         }
         case Input(id, value) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: true, drag: false))
             }
         }
         case TextArea(id, value) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: true, drag: false))
             }
         }
         case Checkbox(id, checked, text) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: false, drag: false))
             }
         }
         case Radio(id, selected, text) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: false, drag: false))
             }
         }
         case Slider(id, value, lo, hi) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: false, drag: true))
             }
         }
         case Dropdown(id, selected, options) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(Hit(id: id, input: false, drag: false))
             }
         }
@@ -375,10 +375,10 @@ fun _hit(w: Widget, x: int, y: int) -> Hit? {
 
 // The deepest widget carrying a tooltip under (x, y), if any. Scroll viewports
 // clip the search to their box so a scrolled-out widget shows no tip.
-fun _tip_at(w: Widget, x: int, y: int) -> Widget? {
+fun tip_at(w: Widget, x: int, y: int) -> Widget? {
     match w.kind {
         case Scroll(id) {
-            if not _contains(w.box, x, y) {
+            if not rect_contains(w.box, x, y) {
                 return None
             }
         }
@@ -386,7 +386,7 @@ fun _tip_at(w: Widget, x: int, y: int) -> Widget? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _tip_at(w.kids[i], x, y) {
+        match tip_at(w.kids[i], x, y) {
             case Some(t) {
                 return Some(t)
             }
@@ -394,14 +394,14 @@ fun _tip_at(w: Widget, x: int, y: int) -> Widget? {
         }
         i = i + 1
     }
-    if w.tip != "" and _contains(w.box, x, y) {
+    if w.tip != "" and rect_contains(w.box, x, y) {
         return Some(w)
     }
     return None
 }
 
 // The dropdown widget with this id, if present (carries its box and options).
-fun _find_dropdown(w: Widget, id: str) -> Widget? {
+fun find_dropdown(w: Widget, id: str) -> Widget? {
     match w.kind {
         case Dropdown(did, selected, options) {
             if did == id {
@@ -412,7 +412,7 @@ fun _find_dropdown(w: Widget, id: str) -> Widget? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _find_dropdown(w.kids[i], id) {
+        match find_dropdown(w.kids[i], id) {
             case Some(d) {
                 return Some(d)
             }
@@ -424,7 +424,7 @@ fun _find_dropdown(w: Widget, id: str) -> Widget? {
 }
 
 // The nth option of a dropdown widget.
-fun _dd_option(w: Widget, i: int) -> str {
+fun dd_option(w: Widget, i: int) -> str {
     return match w.kind {
         case Dropdown(id, selected, options) { options[i] }
         case _ { "" }
@@ -440,21 +440,21 @@ fun _dd_count(w: Widget) -> int {
 
 fun _hit_modal(w: Widget, id: str, x: int, y: int) -> Hit? {
     if w.kids.len() >= 2 {
-        match _hit(w.kids[1], x, y) {
+        match hit_test(w.kids[1], x, y) {
             case Some(h) {
                 return Some(h)
             }
             case None {}
         }
     }
-    if _contains(w.box, x, y) {
+    if rect_contains(w.box, x, y) {
         return Some(Hit(id: id, input: false, drag: false))
     }
     return None
 }
 
 // Inject each scroll container's saved offset before layout.
-fun _apply_scroll(w: Widget, offsets: dict[str, int]) {
+fun apply_scroll(w: Widget, offsets: dict[str, int]) {
     match w.kind {
         case Scroll(id) {
             w.scroll = offsets.get_or(id, 0)
@@ -463,17 +463,17 @@ fun _apply_scroll(w: Widget, offsets: dict[str, int]) {
     }
     var i = 0
     while i < w.kids.len() {
-        _apply_scroll(w.kids[i], offsets)
+        apply_scroll(w.kids[i], offsets)
         i = i + 1
     }
     return
 }
 
 // The innermost scroll container under (x, y), if any.
-fun _scroll_at(w: Widget, x: int, y: int) -> Widget? {
+fun scroll_at(w: Widget, x: int, y: int) -> Widget? {
     var i = 0
     while i < w.kids.len() {
-        match _scroll_at(w.kids[i], x, y) {
+        match scroll_at(w.kids[i], x, y) {
             case Some(s) {
                 return Some(s)
             }
@@ -483,7 +483,7 @@ fun _scroll_at(w: Widget, x: int, y: int) -> Widget? {
     }
     match w.kind {
         case Scroll(id) {
-            if _contains(w.box, x, y) {
+            if rect_contains(w.box, x, y) {
                 return Some(w)
             }
         }
@@ -492,7 +492,7 @@ fun _scroll_at(w: Widget, x: int, y: int) -> Widget? {
     return None
 }
 
-fun _scroll_id(w: Widget) -> str {
+fun scroll_id(w: Widget) -> str {
     return match w.kind {
         case Scroll(id) { id }
         case _ { "" }
@@ -500,7 +500,7 @@ fun _scroll_id(w: Widget) -> str {
 }
 
 // The scrollable overshoot (content height beyond the viewport) of a scroll box.
-fun _scroll_extent(w: Widget) -> int {
+fun scroll_extent(w: Widget) -> int {
     if w.kids.len() == 0 {
         return 0
     }
@@ -534,7 +534,7 @@ fun _collect_focusables(w: Widget, out: list[str]) {
 
 // The input to focus after current when Tab is pressed, wrapping around; the
 // first input when nothing is focused, or None when there are no inputs.
-fun _next_focus(w: Widget, current: str?) -> str? {
+fun focus_after(w: Widget, current: str?) -> str? {
     let ids = _focusables(w)
     if ids.len() == 0 {
         return None
@@ -558,7 +558,7 @@ fun _next_focus(w: Widget, current: str?) -> str? {
 }
 
 // The slider value for a cursor x, if the slider with this id is in the tree.
-fun _slider_value_at(w: Widget, id: str, x: int) -> int? {
+fun slider_value_at(w: Widget, id: str, x: int) -> int? {
     match w.kind {
         case Slider(sid, value, lo, hi) {
             if sid == id {
@@ -580,7 +580,7 @@ fun _slider_value_at(w: Widget, id: str, x: int) -> int? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _slider_value_at(w.kids[i], id, x) {
+        match slider_value_at(w.kids[i], id, x) {
             case Some(v) {
                 return Some(v)
             }
@@ -593,7 +593,7 @@ fun _slider_value_at(w: Widget, id: str, x: int) -> int? {
 
 // The input or text area with this id, if present (carries its box and value for
 // focus, click-to-caret, and editing).
-fun _find_input(w: Widget, id: str) -> Widget? {
+fun find_input(w: Widget, id: str) -> Widget? {
     match w.kind {
         case Input(iid, value) {
             if iid == id {
@@ -609,7 +609,7 @@ fun _find_input(w: Widget, id: str) -> Widget? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _find_input(w.kids[i], id) {
+        match find_input(w.kids[i], id) {
             case Some(inp) {
                 return Some(inp)
             }
@@ -621,7 +621,7 @@ fun _find_input(w: Widget, id: str) -> Widget? {
 }
 
 // The current text of the input or text area with this id, if present.
-fun _find_input_value(w: Widget, id: str) -> str? {
+fun find_input_value(w: Widget, id: str) -> str? {
     match w.kind {
         case Input(iid, value) {
             if iid == id {
@@ -637,7 +637,7 @@ fun _find_input_value(w: Widget, id: str) -> str? {
     }
     var i = 0
     while i < w.kids.len() {
-        match _find_input_value(w.kids[i], id) {
+        match find_input_value(w.kids[i], id) {
             case Some(v) {
                 return Some(v)
             }
@@ -650,7 +650,7 @@ fun _find_input_value(w: Widget, id: str) -> str? {
 
 // Drop the last UTF-8 character, skipping continuation bytes so multi-byte
 // characters are removed whole.
-fun _drop_last(s: str) -> str {
+fun drop_last(s: str) -> str {
     let n = s.length()
     if n == 0 {
         return s

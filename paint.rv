@@ -2,7 +2,7 @@
 // and focus feedback. render lays a tree out (via layout) and paints it.
 
 from "./lib" import Frame, Rect, Color, Text, Theme
-from "./widget" import Widget, WidgetKind, _contains
+from "./widget" import Widget, WidgetKind, rect_contains
 from "./layout" import measure, arrange
 import std.string
 
@@ -76,7 +76,7 @@ fun _button_bg(w: Widget, theme: Theme, it: Interaction) -> Color {
         return theme.field
     }
     let base = _fill_or(w, theme.accent)
-    if not _contains(w.box, it.x, it.y) {
+    if not rect_contains(w.box, it.x, it.y) {
         return base
     }
     if it.down {
@@ -141,16 +141,16 @@ fun paint(w: Widget, f: Frame, theme: Theme, it: Interaction) {
             )
         }
         case Checkbox(id, checked, text) {
-            _paint_checkbox(w, f, theme, checked, text, _contains(w.box, it.x, it.y))
+            _paint_checkbox(w, f, theme, checked, text, rect_contains(w.box, it.x, it.y))
         }
         case Radio(id, selected, text) {
-            _paint_radio(w, f, theme, selected, text, _contains(w.box, it.x, it.y))
+            _paint_radio(w, f, theme, selected, text, rect_contains(w.box, it.x, it.y))
         }
         case Slider(id, value, lo, hi) {
-            _paint_slider(w, f, theme, value, lo, hi, _contains(w.box, it.x, it.y))
+            _paint_slider(w, f, theme, value, lo, hi, rect_contains(w.box, it.x, it.y))
         }
         case Dropdown(id, selected, options) {
-            _paint_dropdown(w, f, theme, selected, _contains(w.box, it.x, it.y))
+            _paint_dropdown(w, f, theme, selected, rect_contains(w.box, it.x, it.y))
         }
         case Picture(handle, iw, ih) { f.image(handle, w.box.x, w.box.y, w.box.w, w.box.h) }
         case Divider { f.rect(w.box.x, w.box.y, w.box.w, 1, theme.border) }
