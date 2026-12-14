@@ -9,10 +9,10 @@ from "./widget" import (
     button,
     label,
     slider,
-    _hit,
-    _drop_last,
-    _slider_value_at,
-    _tip_at,
+    hit_test,
+    drop_last,
+    slider_value_at,
+    tip_at,
 )
 from "./layout" import measure, arrange
 from "./paint" import VLine, caret_line
@@ -68,25 +68,25 @@ fun test_row_grow_fills_leftover() {
 fun test_hit_finds_button_by_box() {
     let b = button("go", "Go")
     b.box = Rect(x: 10, y: 10, w: 100, h: 40)
-    match _hit(b, 50, 30) {
+    match hit_test(b, 50, 30) {
         case Some(h) {
             assert_eq(h.id, "go")
             assert_false(h.input)
         }
         case None { assert_true(false) }
     }
-    match _hit(b, 200, 200) {
+    match hit_test(b, 200, 200) {
         case Some(h) { assert_false(true) }
         case None { assert_true(true) }
     }
 }
 
 fun test_drop_last_handles_utf8() {
-    assert_eq(_drop_last("abc"), "ab")
-    assert_eq(_drop_last("a"), "")
-    assert_eq(_drop_last(""), "")
+    assert_eq(drop_last("abc"), "ab")
+    assert_eq(drop_last("a"), "")
+    assert_eq(drop_last(""), "")
     // é is two bytes in UTF-8; backspace removes the whole character.
-    assert_eq(_drop_last("café"), "caf")
+    assert_eq(drop_last("café"), "caf")
 }
 
 fun test_cross_align_center() {
@@ -124,12 +124,12 @@ fun test_tip_at_finds_tipped_widget() {
     let root = row([plain, tipped])
     root.box = Rect(x: 0, y: 0, w: 200, h: 30)
     // Over the tipped button: returns it with its text.
-    match _tip_at(root, 120, 15) {
+    match tip_at(root, 120, 15) {
         case Some(w) { assert_eq(w.tip, "hello") }
         case None { assert_true(false) }
     }
     // Over a widget with no tip: nothing.
-    match _tip_at(root, 30, 15) {
+    match tip_at(root, 30, 15) {
         case Some(w) { assert_false(true) }
         case None { assert_true(true) }
     }
@@ -155,15 +155,15 @@ fun test_slider_value_at() {
     let s = slider("s", 0, 0, 100)
     // usable track = 218 - 2*9 = 200
     s.box = Rect(x: 0, y: 0, w: 218, h: 24)
-    match _slider_value_at(s, "s", 109) {
+    match slider_value_at(s, "s", 109) {
         case Some(v) { assert_eq(v, 50) }
         case None { assert_true(false) }
     }
-    match _slider_value_at(s, "s", 0) {
+    match slider_value_at(s, "s", 0) {
         case Some(v) { assert_eq(v, 0) }
         case None { assert_true(false) }
     }
-    match _slider_value_at(s, "s", 300) {
+    match slider_value_at(s, "s", 300) {
         case Some(v) { assert_eq(v, 100) }
         case None { assert_true(false) }
     }

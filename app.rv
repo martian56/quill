@@ -20,19 +20,19 @@ from "./lib" import Theme, Rect, Window, WindowConfig, start, stop
 from "./widget" import (
     Widget,
     WidgetKind,
-    _hit,
-    _tip_at,
-    _find_input,
-    _find_input_value,
-    _drop_last,
-    _apply_scroll,
-    _scroll_at,
-    _scroll_id,
-    _scroll_extent,
-    _next_focus,
-    _slider_value_at,
-    _find_dropdown,
-    _dd_option,
+    hit_test,
+    tip_at,
+    find_input,
+    find_input_value,
+    drop_last,
+    apply_scroll,
+    scroll_at,
+    scroll_id,
+    scroll_extent,
+    focus_after,
+    slider_value_at,
+    find_dropdown,
+    dd_option,
 )
 from "./layout" import measure, arrange
 from "./paint" import (
@@ -78,7 +78,7 @@ fun _is_cont(b: int) -> bool {
 }
 
 // Byte index of the character boundary before i (skipping UTF-8 continuations).
-fun _prev_char(s: str, i: int) -> int {
+fun prev_char(s: str, i: int) -> int {
     if i <= 0 {
         return 0
     }
@@ -99,7 +99,7 @@ fun _prev_char(s: str, i: int) -> int {
 }
 
 // Byte index of the character boundary after i.
-fun _next_char(s: str, i: int) -> int {
+fun next_char(s: str, i: int) -> int {
     let n = s.byte_len()
     if i >= n {
         return n
@@ -121,12 +121,12 @@ fun _next_char(s: str, i: int) -> int {
 }
 
 // Replace the byte range [start, end) of s with ins.
-fun _splice(s: str, start: int, end: int, ins: str) -> str {
+fun splice(s: str, start: int, end: int, ins: str) -> str {
     return s.byte_slice(0, start).concat(ins).concat(s.byte_slice(end, s.byte_len()))
 }
 
 fun _value_len(tree: Widget, id: str) -> int {
-    return match _find_input_value(tree, id) {
+    return match find_input_value(tree, id) {
         case Some(v) { v.byte_len() }
         case None { 0 }
     }
@@ -150,7 +150,7 @@ fun _caret_at_click(
     y: int,
     tops: dict[str, int],
 ) -> int {
-    return match _find_input(tree, id) {
+    return match find_input(tree, id) {
         case Some(inp) {
             match inp.kind {
                 case TextArea(tid, value) { textarea_caret_at(inp, theme, x, y, tops.get_or(id, 0)) }
@@ -274,11 +274,11 @@ fun run_ui[M](app: UiApp[M]) -> bool {
             let was_open = open_dd
             match open_dd {
                 case Some(oid) {
-                    match _find_dropdown(last, oid) {
+                    match find_dropdown(last, oid) {
                         case Some(dd) {
                             match dd_option_at(dd, theme, mx, my) {
                                 case Some(i) {
-                                    model = update_fn(model, UiEvent.Select(oid, _dd_option(dd, i)))
+                                    model = update_fn(model, UiEvent.Select(oid, dd_option(dd, i)))
                                     consumed = true
                                 }
                                 case None {}
@@ -291,9 +291,9 @@ fun run_ui[M](app: UiApp[M]) -> bool {
                 case None {}
             }
             if not consumed {
-                match _hit(last, mx, my) {
+                match hit_test(last, mx, my) {
                     case Some(h) {
-                        match _find_dropdown(last, h.id) {
+                        match find_dropdown(last, h.id) {
                             case Some(dd) {
                                 match was_open {
                                     case Some(prev) {
@@ -363,7 +363,7 @@ fun run_ui[M](app: UiApp[M]) -> bool {
 
         // Reflect what is under the cursor: I-beam over inputs, hand over others.
         var cur_kind = 0
-        match _hit(last, mx, my) {
+        match hit_test(last, mx, my) {
             case Some(h) {
                 if h.input {
                     cur_kind = 1
@@ -401,7 +401,7 @@ fun run_ui[M](app: UiApp[M]) -> bool {
         var tip: Tooltip? = None
         var over_tip = false
         if not down {
-            match _tip_at(last, mx, my) {
+            match tip_at(last, mx, my) {
                 case Some(tw) {
                     over_tip = true
                     if now >= hover_deadline {
@@ -456,10 +456,10 @@ fun _scroll(win: Window, last: Widget, offsets: dict[str, int], mx: int, my: int
     if dy == 0 {
         return
     }
-    match _scroll_at(last, mx, my) {
+    match scroll_at(last, mx, my) {
         case Some(sw) {
-            let sid = _scroll_id(sw)
-            let max_off = _scroll_extent(sw)
+            let sid = scroll_id(sw)
+            let max_off = scroll_extent(sw)
             var next = offsets.get_or(sid, 0) - dy
             if next < 0 {
                 next = 0
@@ -502,7 +502,7 @@ fun _draw[M](
 ) -> Widget {
     let theme = theme_of(model)
     let tree = view_fn(model)
-    _apply_scroll(tree, offsets)
+    apply_scroll(tree, offsets)
     _layout(tree, theme, win)
     let f = win.begin()
     f.clear(theme.bg)
@@ -524,7 +524,7 @@ fun _draw[M](
     )
     match open_dd {
         case Some(oid) {
-            match _find_dropdown(tree, oid) {
+            match find_dropdown(tree, oid) {
                 case Some(dd) { paint_menu(dd, f, theme, mx, my) }
                 case None {}
             }
@@ -541,7 +541,7 @@ fun _draw[M](
 
 // Compute a slider's value from the cursor x and send a Slide event.
 fun _apply_slide[M](model: M, update_fn: fun(M, UiEvent) -> M, last: Widget, id: str, x: int) -> M {
-    match _slider_value_at(last, id, x) {
+    match slider_value_at(last, id, x) {
         case Some(v) {
             return update_fn(model, UiEvent.Slide(id, v))
         }
@@ -552,7 +552,7 @@ fun _apply_slide[M](model: M, update_fn: fun(M, UiEvent) -> M, last: Widget, id:
 
 // The id of a button under (x, y), ignoring inputs, for click release matching.
 fun _hit_id(w: Widget, x: int, y: int) -> str? {
-    return match _hit(w, x, y) {
+    return match hit_test(w, x, y) {
         case Some(h) { None if h.input else Some(h.id) }
         case None { None }
     }
@@ -570,7 +570,7 @@ fun _focused_ta_top(
 ) -> int {
     match focused {
         case Some(fid) {
-            match _find_input(tree, fid) {
+            match find_input(tree, fid) {
                 case Some(area) {
                     match area.kind {
                         case TextArea(id, value) {
@@ -648,7 +648,7 @@ fun _handle_input[M](
     match focused {
         case Some(fid) {
             has_focus = true
-            match _find_input(last, fid) {
+            match find_input(last, fid) {
                 case Some(inp) {
                     cur = _kind_value(inp)
                     match inp.kind {
@@ -680,7 +680,7 @@ fun _handle_input[M](
             let t = win.char_utf8(c)
             let lo = _sel_lo(caret, anchor)
             let hi = _sel_hi(caret, anchor)
-            cur = _splice(cur, lo, hi, t)
+            cur = splice(cur, lo, hi, t)
             caret = lo + t.byte_len()
             anchor = caret
             changed = true
@@ -700,14 +700,14 @@ fun _handle_input[M](
             let hi = _sel_hi(caret, anchor)
             if key == KEY_BACKSPACE {
                 if sel {
-                    cur = _splice(cur, lo, hi, "")
+                    cur = splice(cur, lo, hi, "")
                     caret = lo
                     anchor = lo
                     changed = true
                 } else {
                     if caret > 0 {
-                        let p = _prev_char(cur, caret)
-                        cur = _splice(cur, p, caret, "")
+                        let p = prev_char(cur, caret)
+                        cur = splice(cur, p, caret, "")
                         caret = p
                         anchor = p
                         changed = true
@@ -716,14 +716,14 @@ fun _handle_input[M](
             }
             if key == KEY_DELETE {
                 if sel {
-                    cur = _splice(cur, lo, hi, "")
+                    cur = splice(cur, lo, hi, "")
                     caret = lo
                     anchor = lo
                     changed = true
                 } else {
                     if caret < cur.byte_len() {
-                        let nx = _next_char(cur, caret)
-                        cur = _splice(cur, caret, nx, "")
+                        let nx = next_char(cur, caret)
+                        cur = splice(cur, caret, nx, "")
                         changed = true
                     }
                 }
@@ -732,7 +732,7 @@ fun _handle_input[M](
                 if sel and not shift {
                     caret = lo
                 } else {
-                    caret = _prev_char(cur, caret)
+                    caret = prev_char(cur, caret)
                 }
                 if not shift {
                     anchor = caret
@@ -742,7 +742,7 @@ fun _handle_input[M](
                 if sel and not shift {
                     caret = hi
                 } else {
-                    caret = _next_char(cur, caret)
+                    caret = next_char(cur, caret)
                 }
                 if not shift {
                     anchor = caret
@@ -806,7 +806,7 @@ fun _handle_input[M](
             }
             if ctrl and key == KEY_V {
                 let clip = win.clipboard()
-                cur = _splice(cur, lo, hi, clip)
+                cur = splice(cur, lo, hi, clip)
                 caret = lo + clip.byte_len()
                 anchor = caret
                 changed = true
@@ -817,7 +817,7 @@ fun _handle_input[M](
             if ctrl and key == KEY_X {
                 if sel {
                     win.set_clipboard(cur.byte_slice(lo, hi))
-                    cur = _splice(cur, lo, hi, "")
+                    cur = splice(cur, lo, hi, "")
                     caret = lo
                     anchor = lo
                     changed = true
@@ -828,7 +828,7 @@ fun _handle_input[M](
             next_focus = None
         }
         if key == KEY_TAB {
-            next_focus = _next_focus(last, next_focus)
+            next_focus = focus_after(last, next_focus)
             caret = _foc_len(last, next_focus)
             anchor = caret
         }
@@ -836,7 +836,7 @@ fun _handle_input[M](
             if is_area and has_focus {
                 let lo = _sel_lo(caret, anchor)
                 let hi = _sel_hi(caret, anchor)
-                cur = _splice(cur, lo, hi, "\n")
+                cur = splice(cur, lo, hi, "\n")
                 caret = lo + 1
                 anchor = caret
                 changed = true
