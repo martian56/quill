@@ -348,8 +348,8 @@ fun _paint_input(
     let tx = w.box.x + INPUT_PAD_X
     let ty = w.box.y + (w.box.h - lh) div 2
     // A selection draws behind the text as a translucent accent band.
-    let cp = _clamp(caret_pos, value.length())
-    let an = _clamp(sel_anchor, value.length())
+    let cp = _clamp(caret_pos, value.byte_len())
+    let an = _clamp(sel_anchor, value.byte_len())
     if focused and an != cp {
         var lo = an
         var hi = cp
@@ -357,13 +357,13 @@ fun _paint_input(
             lo = cp
             hi = an
         }
-        let sx = tx + theme.font.width(w.tsize, value.substring(0, lo))
-        let ex = tx + theme.font.width(w.tsize, value.substring(0, hi))
+        let sx = tx + theme.font.width(w.tsize, value.byte_slice(0, lo))
+        let ex = tx + theme.font.width(w.tsize, value.byte_slice(0, hi))
         f.rect_alpha(sx, ty, ex - sx, lh, theme.accent, 110)
     }
     f.text(Text.new(theme.font, value).at(tx, ty).size(w.tsize).color(theme.text))
     if focused and caret_on {
-        let caret = tx + theme.font.width(w.tsize, value.substring(0, cp)) + 1
+        let caret = tx + theme.font.width(w.tsize, value.byte_slice(0, cp)) + 1
         f.rect(caret, ty, 2, lh, theme.accent)
     }
     return
@@ -386,21 +386,21 @@ fun _input_caret(w: Widget, theme: Theme, value: str, x: int) -> int {
     }
     var i = 0
     var prev = 0
-    while i < value.length() {
+    while i < value.byte_len() {
         let nx = _next_boundary(value, i)
-        let cw = theme.font.width(w.tsize, value.substring(0, nx))
+        let cw = theme.font.width(w.tsize, value.byte_slice(0, nx))
         if rel < (prev + cw) div 2 {
             return i
         }
         prev = cw
         i = nx
     }
-    return value.length()
+    return value.byte_len()
 }
 
 // Byte index of the character boundary after i, skipping UTF-8 continuations.
 fun _next_boundary(s: str, i: int) -> int {
-    let n = s.length()
+    let n = s.byte_len()
     if i >= n {
         return n
     }
@@ -432,7 +432,7 @@ class VLine {
 // line. The result always has at least one line, so an empty area has a caret row.
 fun wrap_area(theme: Theme, size: int, inner_w: int, value: str) -> list[VLine] {
     let lines: list[VLine] = []
-    let n = value.length()
+    let n = value.byte_len()
     var para_start = 0
     var i = 0
     while i <= n {
@@ -464,7 +464,7 @@ fun _wrap_paragraph(
     var i = start
     while i < end {
         let nx = _next_boundary(value, i)
-        let over = theme.font.width(size, value.substring(line_start, nx)) > inner_w and i > line_start
+        let over = theme.font.width(size, value.byte_slice(line_start, nx)) > inner_w and i > line_start
         if over {
             if last_space >= line_start {
                 out.push(VLine(start: line_start, end: last_space))
@@ -547,7 +547,7 @@ fun _offset_in_line(ln: VLine, value: str, theme: Theme, size: int, px: int) -> 
     var prev = 0
     while i < ln.end {
         let nx = _next_boundary(value, i)
-        let cw = theme.font.width(size, value.substring(ln.start, nx))
+        let cw = theme.font.width(size, value.byte_slice(ln.start, nx))
         if px < (prev + cw) div 2 {
             return i
         }
@@ -600,10 +600,10 @@ fun _ta_move_v(w: Widget, theme: Theme, value: str, caret: int, dir: int) -> int
         return 0
     }
     if target >= lines.len() {
-        return value.length()
+        return value.byte_len()
     }
     let cur = lines[cl]
-    let px = theme.font.width(w.tsize, value.substring(cur.start, caret))
+    let px = theme.font.width(w.tsize, value.byte_slice(cur.start, caret))
     return _offset_in_line(lines[target], value, theme, w.tsize, px)
 }
 
@@ -677,8 +677,8 @@ fun _paint_textarea(
     let rows = textarea_rows(w, theme)
     let tx = w.box.x + TA_PAD
     let y0 = w.box.y + TA_PAD
-    let cp = _clamp(caret_pos, value.length())
-    let an = _clamp(sel_anchor, value.length())
+    let cp = _clamp(caret_pos, value.byte_len())
+    let an = _clamp(sel_anchor, value.byte_len())
     let lo = _min(cp, an)
     let hi = _max(cp, an)
     let has_sel = focused and lo != hi
@@ -699,20 +699,20 @@ fun _paint_textarea(
                 if b > ln.end {
                     b = ln.end
                 }
-                let ax = tx + theme.font.width(w.tsize, value.substring(ln.start, a))
-                var bx = tx + theme.font.width(w.tsize, value.substring(ln.start, b))
+                let ax = tx + theme.font.width(w.tsize, value.byte_slice(ln.start, a))
+                var bx = tx + theme.font.width(w.tsize, value.byte_slice(ln.start, b))
                 if hi > ln.end {
                     bx = bx + TA_TRAIL
                 }
                 f.rect_alpha(ax, ly, bx - ax, lh, theme.accent, 110)
             }
             f.text(
-                Text.new(theme.font, value.substring(ln.start, ln.end)).at(tx, ly).size(w.tsize).color(
+                Text.new(theme.font, value.byte_slice(ln.start, ln.end)).at(tx, ly).size(w.tsize).color(
                     theme.text,
                 ),
             )
             if focused and caret_on and li == ccl {
-                let caret = tx + theme.font.width(w.tsize, value.substring(ln.start, cp)) + 1
+                let caret = tx + theme.font.width(w.tsize, value.byte_slice(ln.start, cp)) + 1
                 f.rect(caret, ly, 2, lh, theme.accent)
             }
         }
