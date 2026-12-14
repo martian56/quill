@@ -100,7 +100,7 @@ fun _prev_char(s: str, i: int) -> int {
 
 // Byte index of the character boundary after i.
 fun _next_char(s: str, i: int) -> int {
-    let n = s.length()
+    let n = s.byte_len()
     if i >= n {
         return n
     }
@@ -122,12 +122,12 @@ fun _next_char(s: str, i: int) -> int {
 
 // Replace the byte range [start, end) of s with ins.
 fun _splice(s: str, start: int, end: int, ins: str) -> str {
-    return s.substring(0, start).concat(ins).concat(s.substring(end, s.length()))
+    return s.byte_slice(0, start).concat(ins).concat(s.byte_slice(end, s.byte_len()))
 }
 
 fun _value_len(tree: Widget, id: str) -> int {
     return match _find_input_value(tree, id) {
-        case Some(v) { v.length() }
+        case Some(v) { v.byte_len() }
         case None { 0 }
     }
 }
@@ -670,8 +670,8 @@ fun _handle_input[M](
         }
         case None {}
     }
-    caret = _clampi(caret, cur.length())
-    anchor = _clampi(anchor, cur.length())
+    caret = _clampi(caret, cur.byte_len())
+    anchor = _clampi(anchor, cur.byte_len())
 
     var changed = false
     var c = win.poll_char()
@@ -681,7 +681,7 @@ fun _handle_input[M](
             let lo = _sel_lo(caret, anchor)
             let hi = _sel_hi(caret, anchor)
             cur = _splice(cur, lo, hi, t)
-            caret = lo + t.length()
+            caret = lo + t.byte_len()
             anchor = caret
             changed = true
         }
@@ -721,7 +721,7 @@ fun _handle_input[M](
                     anchor = lo
                     changed = true
                 } else {
-                    if caret < cur.length() {
+                    if caret < cur.byte_len() {
                         let nx = _next_char(cur, caret)
                         cur = _splice(cur, caret, nx, "")
                         changed = true
@@ -772,7 +772,7 @@ fun _handle_input[M](
                         case None {}
                     }
                 } else {
-                    caret = cur.length()
+                    caret = cur.byte_len()
                 }
                 if not shift {
                     anchor = caret
@@ -802,21 +802,21 @@ fun _handle_input[M](
             }
             if ctrl and key == KEY_A {
                 anchor = 0
-                caret = cur.length()
+                caret = cur.byte_len()
             }
             if ctrl and key == KEY_V {
                 let clip = win.clipboard()
                 cur = _splice(cur, lo, hi, clip)
-                caret = lo + clip.length()
+                caret = lo + clip.byte_len()
                 anchor = caret
                 changed = true
             }
             if ctrl and key == KEY_C {
-                win.set_clipboard(cur.substring(lo, hi)) if sel else win.set_clipboard(cur)
+                win.set_clipboard(cur.byte_slice(lo, hi)) if sel else win.set_clipboard(cur)
             }
             if ctrl and key == KEY_X {
                 if sel {
-                    win.set_clipboard(cur.substring(lo, hi))
+                    win.set_clipboard(cur.byte_slice(lo, hi))
                     cur = _splice(cur, lo, hi, "")
                     caret = lo
                     anchor = lo
